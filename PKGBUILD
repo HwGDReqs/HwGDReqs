@@ -1,5 +1,5 @@
 pkgname=hwgdreqs
-pkgver=1.17.2
+pkgver=1.17.3
 pkgrel=1
 pkgdesc="Geometry Dash level request manager for streamers"
 arch=('any')

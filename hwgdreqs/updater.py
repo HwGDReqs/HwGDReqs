@@ -59,6 +59,35 @@ def _detect_run_mode() -> str:
     return "source"
 
 
+def _linux_update_command() -> str | None:
+    try:
+        os_release = Path("/etc/os-release").read_text(encoding="utf-8")
+    except OSError:
+        return None
+
+    release_info = {}
+    for line in os_release.splitlines():
+        key, separator, value = line.partition("=")
+        if separator:
+            release_info[key] = value.strip().strip('"').strip("'").lower()
+
+    distro_ids = {release_info.get("ID", ""), *release_info.get("ID_LIKE", "").split()}
+    if distro_ids & {"ubuntu", "debian"}:
+        filename = "hwgdreqs-debian.deb"
+        install_command = "sudo apt install -y ./" + filename
+    elif "arch" in distro_ids:
+        filename = "hwgdreqs-arch.pkg.tar.zst"
+        install_command = "sudo pacman -U --noconfirm ./" + filename
+    elif "fedora" in distro_ids:
+        filename = "hwgdreqs-fedora.rpm"
+        install_command = "sudo dnf install -y ./" + filename
+    else:
+        return None
+
+    url = f"https://github.com/HwGDReqs/HwGDReqs/releases/latest/download/{filename}"
+    return f"curl -fL {url} -o {filename} && {install_command}"
+
+
 def _parse_version(v: str) -> tuple[int, ...] | None:
     v = v.strip().lower().lstrip("v")
     parts = v.split(".")
@@ -307,6 +336,20 @@ class UpdaterTab(QWidget):
                 if ask_update(f"There is an update ({latest_version}).\nDownload {dmg_name} to your Downloads folder?"):
                     self._download_update(url, str(dest_path), mode="macos_dmg", expected_digest=digests.get(dmg_name))
 
+            elif self._run_mode == "frozen_other" and sys.platform.startswith("linux"):
+                command = _linux_update_command()
+                if command and ask_update(
+                    f"There is an update ({latest_version}). To download and install it, run:\n\n`{command}`\n\nWould you like to copy this command to clipboard?"
+                ):
+                    QGuiApplication.clipboard().setText(command)
+                    QMessageBox.information(self, "Copied!", "Command copied to clipboard!")
+                elif not command:
+                    QMessageBox.information(
+                        self,
+                        "Update Available",
+                        "An update is available, but this Linux distribution is not supported by the updater.",
+                    )
+
             elif self._run_mode == "pip":
                 # pip installation: tell the user to run pip upgrade
                 if ask_update(f"There is an update ({latest_version}). To update, run:\n\n`pip install --upgrade hwgdreqs`\n\nWould you like to copy this command to clipboard?"):
@@ -524,6 +567,20 @@ def check_for_updates_on_startup(parent):
                     counter += 1
                 if ask_update(f"There is an update ({latest_version}).\nDownload {dmg_name} to your Downloads folder?"):
                     _download_update_for_startup(parent, url, str(dest_path), mode="macos_dmg", expected_digest=digests.get(dmg_name))
+
+            elif run_mode == "frozen_other" and sys.platform.startswith("linux"):
+                command = _linux_update_command()
+                if command and ask_update(
+                    f"There is an update ({latest_version}). To download and install it, run:\n\n`{command}`\n\nWould you like to copy this command to clipboard?"
+                ):
+                    QGuiApplication.clipboard().setText(command)
+                    QMessageBox.information(parent, "Copied!", "Command copied to clipboard!")
+                elif not command:
+                    QMessageBox.information(
+                        parent,
+                        "Update Available",
+                        "An update is available, but this Linux distribution is not supported by the updater.",
+                    )
 
             elif run_mode == "pip":
                 if ask_update(f"There is an update ({latest_version}). To update, run:\n\n`pip install --upgrade hwgdreqs`\n\nWould you like to copy this command to clipboard?"):
