@@ -330,10 +330,122 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  debian-build:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    needs: ensure-release
+    container:
+      image: debian:trixie
+
+    steps:
+      - name: Install build deps
+        run: |
+          apt-get update
+          apt-get install -y ca-certificates git gh dpkg-dev python3 python3-build python3-wheel python3-pip python3-hatchling
+
+      - uses: actions/checkout@v4
+
+      - name: build package
+        run: |
+          bash packaging/build-deb.sh
+          mv dist/*.deb hwgdreqs-debian.deb
+
+      - name: Install package
+        run: apt-get install -y ./hwgdreqs-debian.deb
+
+      - name: Smoke test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          cd /
+          python3 -c "import hwgdreqs.main, hwgdreqs.main_window, pytchat, curl_cffi.requests, zeroconf, yt_dlp, keyring, qrcode, websockets, h2"
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-package
+          path: hwgdreqs-debian.deb
+          retention-days: 30
+
+      - name: upload asset to release
+        run: gh release upload "$GITHUB_REF_NAME" hwgdreqs-debian.deb --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+
+  ubuntu-deb-test:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    needs: debian-build
+    container:
+      image: ubuntu:26.04
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: debian-package
+
+      - name: Install package
+        run: |
+          apt-get update
+          apt-get install -y ./hwgdreqs-debian.deb
+
+      - name: Smoke test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          cd /
+          python3 -c "import hwgdreqs.main, hwgdreqs.main_window, pytchat, curl_cffi.requests, zeroconf, yt_dlp, keyring, qrcode, websockets, h2"
+
+  fedora-build:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    needs: ensure-release
+    container:
+      image: fedora:latest
+
+    steps:
+      - name: Install build deps
+        run: dnf install -y git gh rpm-build python3-devel python3-build python3-wheel python3-pip python3-hatchling
+
+      - uses: actions/checkout@v4
+
+      - name: build package
+        run: |
+          PKGVER=$(sed -n 's/^pkgver=//p' PKGBUILD | tr -d '\r')
+          rpmbuild -bb packaging/hwgdreqs.spec \
+            --define "_topdir /tmp/rpmbuild" \
+            --define "srcroot $PWD" \
+            --define "pkgver $PKGVER"
+          cp /tmp/rpmbuild/RPMS/*/hwgdreqs-*.rpm hwgdreqs-fedora.rpm
+
+      - name: Install package
+        run: dnf install -y ./hwgdreqs-fedora.rpm
+
+      - name: Smoke test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          cd /
+          python3 -c "import hwgdreqs.main, hwgdreqs.main_window, pytchat, curl_cffi.requests, zeroconf, yt_dlp, keyring, qrcode, websockets, h2"
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fedora-package
+          path: hwgdreqs-fedora.rpm
+          retention-days: 30
+
+      - name: upload asset to release
+        run: gh release upload "$GITHUB_REF_NAME" hwgdreqs-fedora.rpm --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+
   # ------------------------Discord Notification------------------------
   discord-notification:
     runs-on: ubuntu-latest
-    needs: [ensure-release, windows-build-online, windows-build, macos-intel-build, macos-silicon-build, arch-linux-build]
+    needs: [ensure-release, windows-build-online, windows-build, macos-intel-build, macos-silicon-build, arch-linux-build, debian-build, ubuntu-deb-test, fedora-build]
     if: always()
     permissions:
       contents: read

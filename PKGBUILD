@@ -1,5 +1,5 @@
 pkgname=hwgdreqs
-pkgver=1.17.1
+pkgver=1.17.2
 pkgrel=1
 pkgdesc="Geometry Dash level request manager for streamers"
 arch=('any')
@@ -16,6 +16,9 @@ depends=(
     'python-qrcode'
     'python-websockets'
     'python-pip'
+    'python-httpx'
+    'python-h2'
+    'python-zeroconf'
 )
 
 makedepends=(
