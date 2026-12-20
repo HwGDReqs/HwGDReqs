@@ -6,7 +6,7 @@ from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from hwgdreqs.queue_manager import QueueManager
+from hwgdreqs.queue_manager import LevelEntry, QueueManager
 from hwgdreqs.twitch_auth import TwitchSession, get_channel_moderate_enabled, ban_twitch_user
 from hwgdreqs.config import asset_path, DEFAULT_BROWSER_SOURCE_HTML
 from hwgdreqs.browser_source import render_queue_html
@@ -16,6 +16,14 @@ logger = get_logger()
 
 
 import urllib.request
+
+
+def _serialize_level_entry(entry: LevelEntry) -> dict:
+    data = asdict(entry)
+    data["star-count"] = data.pop("star_count")
+    data["rate-state"] = data.pop("rate_state")
+    return data
+
 
 _aredl_cache = None
 _aredl_lock = threading.Lock()
@@ -259,7 +267,7 @@ def _make_handler(queue: QueueManager, session: TwitchSession | None = None, cha
                 matches = []
                 for e in queue.levels:
                     if q in e.name.lower() or q in str(e.id).lower() or q in e.author.lower() or q in e.requester.lower():
-                        d = asdict(e)
+                        d = _serialize_level_entry(e)
                         d["aredl_position"] = get_aredl_position(d["id"])
                         matches.append(d)
                 self._send_json({"levels": matches})
@@ -272,7 +280,7 @@ def _make_handler(queue: QueueManager, session: TwitchSession | None = None, cha
                         row = int(params["row"])
                         levels = queue.levels
                         if row >= 0 and row < len(levels):
-                            d = asdict(levels[row])
+                            d = _serialize_level_entry(levels[row])
                             d["aredl_position"] = get_aredl_position(d["id"])
                             self._send_json({"level": d})
                         else:
@@ -282,7 +290,7 @@ def _make_handler(queue: QueueManager, session: TwitchSession | None = None, cha
                 else:
                     arr = []
                     for e in queue.levels:
-                        d = asdict(e)
+                        d = _serialize_level_entry(e)
                         d["aredl_position"] = get_aredl_position(d["id"])
                         arr.append(d)
                     self._send_json({"levels": arr})
@@ -290,7 +298,7 @@ def _make_handler(queue: QueueManager, session: TwitchSession | None = None, cha
             if path == "/current":
                 levels = queue.levels
                 if levels:
-                    d = asdict(levels[0])
+                    d = _serialize_level_entry(levels[0])
                     d["aredl_position"] = get_aredl_position(d["id"])
                     self._send_json({"level": d})
                 else:
@@ -642,6 +650,8 @@ def _make_handler(queue: QueueManager, session: TwitchSession | None = None, cha
                     disliked=bool(level_data.get("disliked", False)),
                     likes=int(level_data.get("likes", 0)),
                     downloads=int(level_data.get("downloads", 0)),
+                    star_count=level_data.get("star_count"),
+                    rate_state=level_data.get("rate_state"),
                     priority=priority,
                     version=int(level_data.get("version", 0)),
                     requester2=requester2,
@@ -712,6 +722,8 @@ def _make_handler(queue: QueueManager, session: TwitchSession | None = None, cha
                     disliked=bool(level_data.get("disliked", False)),
                     likes=int(level_data.get("likes", 0)),
                     downloads=int(level_data.get("downloads", 0)),
+                    star_count=level_data.get("star_count"),
+                    rate_state=level_data.get("rate_state"),
                     version=int(level_data.get("version", 0)),
                     potentially_unlisted=bool(level_data.get("potentially_unlisted", False)),
                 )

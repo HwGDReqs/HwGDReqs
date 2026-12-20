@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "HwGDReqs API",
-    "version": "1.17.4",
+    "version": "1.17.5",
     "description": "API for interacting with the HwGDReqs Geometry Dash level request queue. All endpoints are served locally (default: http://127.0.0.1:6767). CORS is open (*) — usable from any frontend or OBS browser source."
   },
   "components": {
@@ -108,6 +108,25 @@
           "downloads": {
             "type": "integer",
             "example": 184617340
+          },
+          "star-count": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Number of stars awarded, or null when unrated.",
+            "example": 10
+          },
+          "rate-state": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "star",
+              "featured",
+              "epic",
+              "legendary",
+              "mythic"
+            ],
+            "description": "Rating tier, or null when unrated.",
+            "example": "featured"
           },
           "priority": {
             "type": "boolean",
@@ -222,6 +241,8 @@
                           "disliked": false,
                           "likes": 5592745,
                           "downloads": 184617340,
+                          "star-count": 10,
+                          "rate-state": "featured",
                           "priority": false,
                           "version": 3,
                           "timestamp": 1700000000.0,
@@ -250,6 +271,8 @@
                         "disliked": false,
                         "likes": 0,
                         "downloads": 0,
+                        "star-count": null,
+                        "rate-state": null,
                         "priority": false,
                         "version": 3,
                         "timestamp": 0.0,
@@ -366,6 +389,8 @@
                         "disliked": false,
                         "likes": 0,
                         "downloads": 0,
+                        "star-count": null,
+                        "rate-state": null,
                         "priority": false,
                         "version": 3,
                         "timestamp": 1700000000.0,
@@ -646,7 +671,7 @@
     "/add": {
       "post": {
         "summary": "Add a level to the queue",
-        "description": "Fetches level data from GDBrowser by `id` and appends it to the queue. Parameters can be sent as JSON body or query string.",
+        "description": "Fetches level data from the Geometry Dash servers by `id` and appends it to the queue. Parameters can be sent as JSON body or query string.",
         "requestBody": {
           "content": {
             "application/json": {

@@ -1,5 +1,6 @@
 import base64
 import re
+from typing import Optional
 
 import requests
 
@@ -81,6 +82,27 @@ def _face_difficulty(level: dict[str, str]) -> str:
     return FACE_DIFFICULTY_NAMES.get(_safe_int(level.get("9")) // 10, "Unrated")
 
 
+def _star_count(level: dict[str, str]) -> Optional[int]:
+    star_count = _safe_int(level.get("18"))
+    return star_count if star_count > 0 else None
+
+
+def _rate_state(level: dict[str, str]) -> Optional[str]:
+    if _star_count(level) is None:
+        return None
+
+    epic_rating = _safe_int(level.get("42"))
+    if epic_rating == 3:
+        return "mythic"
+    if epic_rating == 2:
+        return "legendary"
+    if epic_rating == 1:
+        return "epic"
+    if _safe_int(level.get("19")) > 0:
+        return "featured"
+    return "star"
+
+
 def _level_to_data(level: dict[str, str], potentially_unlisted: bool) -> dict:
     return {
         "id": level.get("1", ""),
@@ -94,6 +116,8 @@ def _level_to_data(level: dict[str, str], potentially_unlisted: bool) -> dict:
         "disliked": False,
         "likes": _safe_int(level.get("14")),
         "downloads": _safe_int(level.get("10")),
+        "star_count": _star_count(level),
+        "rate_state": _rate_state(level),
         "version": _safe_int(level.get("5")),
         "potentially_unlisted": potentially_unlisted,
     }
@@ -178,6 +202,10 @@ def fetch_level_normalized(level_id: str, allow_potentially_unlisted: bool = Tru
     data["difficulty"] = difficulty
     data["likes"] = _safe_int(data.get("likes"), 0)
     data["downloads"] = _safe_int(data.get("downloads"), 0)
+    star_count = _safe_int(data.get("star_count"), 0)
+    data["star_count"] = star_count if star_count > 0 else None
+    if data.get("rate_state") not in ("star", "featured", "epic", "legendary", "mythic"):
+        data["rate_state"] = None
     data["version"] = _safe_int(data.get("version"), 0)
     data["potentially_unlisted"] = bool(data.get("potentially_unlisted", False))
     return data
@@ -196,5 +224,7 @@ def placeholder_level_data(level_id: str) -> dict:
         "disliked": False,
         "likes": 0,
         "downloads": 0,
+        "star_count": None,
+        "rate_state": None,
         "version": 0,
     }

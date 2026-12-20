@@ -177,6 +177,8 @@ class YoutubeChatWorker(QObject):
             platform="youtube",
             likes=int(data.get("likes", 0)),
             downloads=int(data.get("downloads", 0)),
+            star_count=data.get("star_count"),
+            rate_state=data.get("rate_state"),
             version=int(data.get("version", 0)),
         )
         self.status_changed.emit(
@@ -231,6 +233,8 @@ class YoutubeChatWorker(QObject):
             platform="youtube",
             likes=int(data.get("likes", 0)),
             downloads=int(data.get("downloads", 0)),
+            star_count=data.get("star_count"),
+            rate_state=data.get("rate_state"),
             version=int(data.get("version", 0)),
             priority=priority,
             superchat=superchat,

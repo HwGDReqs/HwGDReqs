@@ -70,6 +70,8 @@ class LevelEntry:
     timestamp: float = 0.0
     likes: int = 0
     downloads: int = 0
+    star_count: int | None = None
+    rate_state: str | None = None
     disliked: bool = False
     priority: bool = False
     version: int = 0
@@ -854,6 +856,8 @@ class QueueManager(QObject):
                     timestamp=entry.get("timestamp", 0.0),
                     likes=entry.get("likes", 0),
                     downloads=entry.get("downloads", 0),
+                    star_count=entry.get("star_count"),
+                    rate_state=entry.get("rate_state"),
                     disliked=entry.get("disliked", False),
                     priority=entry.get("priority", False),
                     version=int(entry.get("version", 0)),
@@ -884,6 +888,8 @@ class QueueManager(QObject):
                     timestamp=entry.get("timestamp", 0.0),
                     likes=entry.get("likes", 0),
                     downloads=entry.get("downloads", 0),
+                    star_count=entry.get("star_count"),
+                    rate_state=entry.get("rate_state"),
                     disliked=entry.get("disliked", False),
                     priority=entry.get("priority", False),
                     version=int(entry.get("version", 0)),
@@ -1121,6 +1127,8 @@ class QueueManager(QObject):
         timestamp: float | None = None,
         likes: int = 0,
         downloads: int = 0,
+        star_count: int | None = None,
+        rate_state: str | None = None,
         priority: bool = False,
         version: int = 0,
         superchat: bool = False,
@@ -1205,6 +1213,8 @@ class QueueManager(QObject):
                     timestamp=timestamp,
                     likes=likes,
                     downloads=downloads,
+                    star_count=star_count,
+                    rate_state=rate_state,
                     disliked=disliked,
                     priority=priority,
                     version=version,
@@ -1282,6 +1292,8 @@ class QueueManager(QObject):
         timestamp: float | None = None,
         likes: int = 0,
         downloads: int = 0,
+        star_count: int | None = None,
+        rate_state: str | None = None,
         version: int = 0,
         superchat: bool = False,
         superchat_amount: str = "",
@@ -1320,6 +1332,8 @@ class QueueManager(QObject):
                 timestamp=timestamp,
                 likes=likes,
                 downloads=downloads,
+                star_count=star_count,
+                rate_state=rate_state,
                 disliked=disliked,
                 priority=old_level.priority if old_level else False,
                 version=version,

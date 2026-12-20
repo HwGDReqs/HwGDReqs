@@ -520,6 +520,8 @@ class KickChatWorker(QObject):
             platform="kick",
             likes=int(data.get("likes", 0)),
             downloads=int(data.get("downloads", 0)),
+            star_count=data.get("star_count"),
+            rate_state=data.get("rate_state"),
             version=int(data.get("version", 0)),
             potentially_unlisted=bool(data.get("potentially_unlisted", False)),
         )
@@ -580,6 +582,8 @@ class KickChatWorker(QObject):
             platform="kick",
             likes=int(data.get("likes", 0)),
             downloads=int(data.get("downloads", 0)),
+            star_count=data.get("star_count"),
+            rate_state=data.get("rate_state"),
             version=int(data.get("version", 0)),
             priority=priority,
             requester2=requester2,
