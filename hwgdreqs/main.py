@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 
+from hwgdreqs.android_notice import AndroidAppDialog
 from hwgdreqs.config import APP_NAME, APP_VERSION, asset_path, data_dir, exec_dir
 from hwgdreqs.main_window import MainWindow
 from hwgdreqs.queue_manager import QueueManager
@@ -53,6 +54,7 @@ def _mark_notice_shown(key: str) -> None:
 
 
 _BAD_PEOPLE_NOTICE_KEY = "bad_people_reporting_v1"
+_ANDROID_APP_NOTICE_KEY = "android_app_v1"
 
 
 class BadPeopleNoticeDialog(QDialog):
@@ -238,6 +240,12 @@ def main() -> int:
     if not _has_shown_notice(_BAD_PEOPLE_NOTICE_KEY):
         BadPeopleNoticeDialog(window).exec()
         _mark_notice_shown(_BAD_PEOPLE_NOTICE_KEY)
+
+    if not _has_shown_notice(_ANDROID_APP_NOTICE_KEY):
+        dlg = AndroidAppDialog(window)
+        dlg.exec()
+        if dlg.never_show:
+            _mark_notice_shown(_ANDROID_APP_NOTICE_KEY)
 
     if _should_show_donate():
         dlg = DonationDialog(window)
